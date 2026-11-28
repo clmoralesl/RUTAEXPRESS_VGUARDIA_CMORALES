@@ -45,9 +45,9 @@ variable "instance_type_apps" {
 }
 
 variable "instance_type_mq" {
-  description = "Tipo de instancia EC2 para el cluster RabbitMQ"
+  description = "Tipo de instancia EC2 para el cluster RabbitMQ de tres nodos (D9: 4 GiB requeridos para tres nodos con mem_limit de 768m mas SO)"
   type        = string
-  default     = "t3.small"
+  default     = "t3.medium"
 }
 
 variable "instance_type_kafka" {

@@ -1,31 +1,89 @@
 services:
-  rabbitmq:
-    image: rabbitmq:3-management-alpine
-    container_name: rutaexpress-rabbitmq
-    hostname: rabbitmq
+  rabbitmq1:
+    image: rabbitmq:3.13.7-management-alpine
+    container_name: rutaexpress-rabbitmq1
+    hostname: rabbitmq1
     restart: unless-stopped
+    mem_limit: 768m
     ports:
-      - "5672:5672"    # Protocolo AMQP
-      - "15672:15672"  # Management UI & HTTP API
+      - "5672:5672"
+      - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:?definir RABBITMQ_ERLANG_COOKIE en infra/mq/.env}
     volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
+      - rabbitmq1_data:/var/lib/rabbitmq
       - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ./definitions.json:/etc/rabbitmq/definitions.json:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 15s
+      retries: 10
+      start_period: 30s
+    networks:
+      - rutaexpress-net
+
+  rabbitmq2:
+    image: rabbitmq:3.13.7-management-alpine
+    container_name: rutaexpress-rabbitmq2
+    hostname: rabbitmq2
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      rabbitmq1:
+        condition: service_healthy
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    environment:
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:?definir RABBITMQ_ERLANG_COOKIE en infra/mq/.env}
+    volumes:
+      - rabbitmq2_data:/var/lib/rabbitmq
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - rutaexpress-net
+
+  rabbitmq3:
+    image: rabbitmq:3.13.7-management-alpine
+    container_name: rutaexpress-rabbitmq3
+    hostname: rabbitmq3
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      rabbitmq1:
+        condition: service_healthy
+    ports:
+      - "5674:5672"
+      - "15674:15672"
+    environment:
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:?definir RABBITMQ_ERLANG_COOKIE en infra/mq/.env}
+    volumes:
+      - rabbitmq3_data:/var/lib/rabbitmq
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     networks:
       - rutaexpress-net
 
 volumes:
-  rabbitmq_data:
-    name: rutaexpress_rabbitmq_data
+  rabbitmq1_data:
+    name: rutaexpress_rabbitmq1_data
+  rabbitmq2_data:
+    name: rutaexpress_rabbitmq2_data
+  rabbitmq3_data:
+    name: rutaexpress_rabbitmq3_data
 
 networks:
   rutaexpress-net:

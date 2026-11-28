@@ -37,9 +37,9 @@ Este modulo (`infra/aws-ec2`) implementa la infraestructura como codigo (Terrafo
 │  │   ┌─────────────────────────────┐   ┌─────────────────────────────┐   │  │
 │  │   │      Instancia ec2-mq       │   │    Instancia ec2-kafka      │   │  │
 │  │   │                             │   │                             │   │  │
-│  │   │ • RabbitMQ 3.13 (:5672)     │   │ • Apache Kafka (:9092)      │   │  │
-│  │   │ • Topologia de 6 Colas + DLQ│   │ • Zookeeper (:2181)         │   │  │
-│  │   │ • Management UI (:15672)    │   │ • Kafka UI (:8085)          │   │  │
+│  │   │ • RabbitMQ 3.13.7 (3 nodos)     │   │ • Apache Kafka (:9092)      │   │  │
+│  │   │ • Topologia 9 Quorum Queues │   │ • Zookeeper (:2181)         │   │  │
+│  │   │ • Management (:15672-15674)    │   │ • Kafka UI (:8085)          │   │  │
 │  │   └─────────────────────────────┘   └─────────────────────────────┘   │  │
 │  └───────────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -55,8 +55,8 @@ Este modulo (`infra/aws-ec2`) implementa la infraestructura como codigo (Terrafo
 | | `8080/TCP` (HTTP) | `0.0.0.0/0` (Internet) | Integracion HTTP_PROXY del API Gateway hacia ms-rutaexpress-bff. Riesgo aceptado R-B (issue #120), ver 'Riesgos aceptados' |
 | | `80/TCP` (HTTP) | `0.0.0.0/0` (Internet) | Redireccion permanente HTTP 301 a HTTPS |
 | | `22/TCP` (SSH) | `var.allowed_admin_cidr` | Gestion y administracion tecnica remota |
-| **`sg_ec2_mq`** | `5672/TCP` (AMQP) | **`sg_ec2_apps` (Exclusivo)** | Aislamiento estricto: solo el backend produce/consume colas |
-| | `15672/TCP` (HTTP) | `var.allowed_admin_cidr` | Panel de monitoreo RabbitMQ Management UI |
+| **`sg_ec2_mq`** | `5672-5674/TCP` (AMQP) | **`sg_ec2_apps` (Exclusivo)** | Aislamiento estricto: solo el backend produce/consume colas |
+| | `15672-15674/TCP` (HTTP) | `sg_ec2_apps` y `var.allowed_admin_cidr` | Panel de monitoreo RabbitMQ Management UI y API de administracion |
 | | `22/TCP` (SSH) | `var.allowed_admin_cidr` | Administracion remota |
 | **`sg_ec2_kafka`** | `9092/TCP` (Kafka) | **`sg_ec2_apps` (Exclusivo)** | Aislamiento estricto: solo el backend produce/consume eventos |
 | | `8085/TCP` (HTTP) | `var.allowed_admin_cidr` | Panel de inspeccion Kafka UI |
@@ -67,12 +67,19 @@ Este modulo (`infra/aws-ec2`) implementa la infraestructura como codigo (Terrafo
 ## Estructura del Modulo
 
 - `main.tf`: Declaracion de la VPC, subredes, tablas de enrutamiento, reglas de aislamiento de Security Groups y las 3 instancias EC2 (`ec2_apps`, `ec2_mq`, `ec2_kafka`).
-- `variables.tf`: Parametrizacion de region AWS, tipos de instancia (`t3.medium`, `t3.small`), rangos CIDR y claves SSH.
+- `variables.tf`: Parametrizacion de region AWS, tipos de instancia (`t3.medium` para apps, kafka y mq), rangos CIDR y claves SSH.
 - `outputs.tf`: Exportacion automatica de IPs publicas y privadas, comandos SSH formateados y URLs directas a los paneles.
-- `scripts/bootstrap-mq.sh`: Script de inicializacion para `ec2-mq` que instala Docker, aprovisiona RabbitMQ 3.13 y declara la topologia de 6 colas, 3 exchanges y Dead Letter Queues.
+- `scripts/bootstrap-mq.sh`: Script de inicializacion para `ec2-mq` que instala Docker, aprovisiona el cluster RabbitMQ 3.13.7 de tres nodos y declara la topologia de 9 Quorum Queues, 3 exchanges y Dead Letter Queues.
 - `scripts/bootstrap-kafka.sh`: Script para `ec2-kafka` que aprovisiona Zookeeper, Kafka y Kafka UI, configurando `KAFKA_ADVERTISED_LISTENERS` con la IP privada para enrutamiento interno.
 - `scripts/bootstrap-apps.sh`: Script para `ec2-apps` que inyecta las IPs privadas de `ec2-mq` y `ec2-kafka` en el archivo `.env`, genera certificados SSL y levanta la suite de microservicios tras Nginx HTTPS.
 - `verificar_despliegue_aws.ps1`: Suite automatizada de comprobacion de reglas de aislamiento de red y sintaxis HCL.
+
+---
+
+### Topologia y Limitaciones del Cluster RabbitMQ en AWS (Issue #100)
+- **Cluster de tres nodos en host unico (`ec2-mq`):** Los contenedores `rutaexpress-rabbitmq1` (puertos 5672 y 15672), `rutaexpress-rabbitmq2` (5673 y 15673) y `rutaexpress-rabbitmq3` (5674 y 15674) se ejecutan sobre la misma instancia `ec2-mq`.
+- **Tipo de instancia y memoria:** Se utiliza una instancia `t3.medium` (4 GiB de memoria) para dar soporte holgado a tres nodos configurados con `vm_memory_high_watermark.absolute = 512MiB` y limite de contenedor `mem_limit: 768m` mas la ejecucion del sistema operativo.
+- **Limitacion de alta disponibilidad:** El cluster de tres nodos en una sola instancia tolera la caida de un nodo o contenedor con conmutacion automatica y conservacion de mensajes en Quorum Queues, pero no protege ante la caida total de la instancia EC2 anfitriona.
 
 ---
 
@@ -98,7 +105,7 @@ Este modulo (`infra/aws-ec2`) implementa la infraestructura como codigo (Terrafo
    terraform apply tfplan
    ```
 
-   > Nota (issue #99): `user_data` solo se ejecuta en el primer arranque de la instancia. Modificar `bootstrap-mq.sh` no reconfigura un `ec2_mq` existente. Para aplicar una topologia nueva de RabbitMQ, ver `infra/mq/README.md`, seccion 4.
+   > Nota (issue #99): `user_data` solo se ejecuta en el primer arranque de la instancia. Modificar `bootstrap-mq.sh` no reconfigura un `ec2_mq` existente. Para aplicar una topologia nueva de RabbitMQ, ver `infra/mq/README.md`, seccion 5.
 
 4. **Comprobar Conectividad Cloud**:
    - Abrir en el navegador: `https://<ec2_apps_public_ip>/salud-proxy`

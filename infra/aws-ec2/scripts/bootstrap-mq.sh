@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Bootstrap Automatizado: Servidor RabbitMQ en ec2-mq (Issue #26)
+# Bootstrap Automatizado: Servidor RabbitMQ en ec2-mq (Issue #26 e Issue #100)
 # ==============================================================================
 
 set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 
-echo "=== [1/4] Actualizando sistema e instalando Docker ==="
+echo "=== [1/4] Actualizando sistema e instalando Docker y herramientas ==="
 apt-get update -y
-apt-get install -y ca-certificates curl gnupg lsb-release
+apt-get install -y ca-certificates curl gnupg lsb-release openssl
 
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
@@ -31,32 +31,69 @@ cd /opt/rutaexpress/mq
 
 # Generacion de configuracion rabbitmq.conf
 cat << 'EOF' > rabbitmq.conf
+default_user = guest
+default_pass = guest
+default_vhost = /
 loopback_users.guest = false
-listeners.tcp.default = 5672
-management.tcp.port = 15672
-management.load_definitions = /etc/rabbitmq/definitions.json
+loopback_users = none
+
+cluster_formation.peer_discovery_backend = classic_config
+cluster_formation.classic_config.nodes.1 = rabbit@rabbitmq1
+cluster_formation.classic_config.nodes.2 = rabbit@rabbitmq2
+cluster_formation.classic_config.nodes.3 = rabbit@rabbitmq3
+cluster_partition_handling = pause_minority
+
+quorum_queue.continuous_membership_reconciliation.enabled = true
+quorum_queue.continuous_membership_reconciliation.target_group_size = 3
+
+definitions.import_backend = local_filesystem
+definitions.local.path = /etc/rabbitmq/definitions.json
+definitions.skip_if_unchanged = true
+
+vm_memory_high_watermark.absolute = 512MiB
+disk_free_limit.relative = 1.0
 EOF
 
 # Topologia identica a infra/mq/definitions.json (issue #99)
 cat << 'EOF' > definitions.json
 {
-  "rabbit_version": "3.13.0",
-  "users": [
-    {
-      "name": "guest",
-      "password_hash": "A3eR3uU1Vf1kX8h4G8j1l2o3p4q5r6s7t8u9v0w1x2y=",
-      "hashing_algorithm": "rabbit_password_hashing_sha256",
-      "tags": ["administrator"]
-    }
-  ],
+  "rabbit_version": "3.13.7",
+  "rabbitmq_version": "3.13.7",
   "vhosts": [
     {
       "name": "/"
     }
   ],
+  "users": [
+    {
+      "name": "guest",
+      "password_hash": "D80vQEL4j5cHfxJ8Ip7qZOa3nG39VkOIJYed90/jw9Kf2DUB",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": [
+        "administrator"
+      ],
+      "limits": {}
+    },
+    {
+      "name": "rutaexpress",
+      "password_hash": "1qBGMECQtF/TsyJmb9ndOLyt6171fQSTrQTDM500qlRD/T/F",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": [
+        "administrator"
+      ],
+      "limits": {}
+    }
+  ],
   "permissions": [
     {
       "user": "guest",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    },
+    {
+      "user": "rutaexpress",
       "vhost": "/",
       "configure": ".*",
       "write": ".*",
@@ -96,109 +133,124 @@ cat << 'EOF' > definitions.json
     {
       "name": "q.cmd.email",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.dead.dlx",
         "x-dead-letter-routing-key": "email.dead",
         "x-max-length": 10000,
-        "x-message-ttl": 86400000
+        "x-message-ttl": 86400000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.email.dlq",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-max-length": 50000,
-        "x-message-ttl": 604800000
+        "x-message-ttl": 604800000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.email.retry",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.direct",
         "x-dead-letter-routing-key": "email.send",
-        "x-message-ttl": 10000
+        "x-dead-letter-strategy": "at-least-once",
+        "x-message-ttl": 10000,
+        "x-overflow": "reject-publish",
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.warehouse",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.dead.dlx",
         "x-dead-letter-routing-key": "warehouse.dead",
         "x-max-length": 10000,
-        "x-message-ttl": 86400000
+        "x-message-ttl": 86400000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.warehouse.dlq",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-max-length": 50000,
-        "x-message-ttl": 604800000
+        "x-message-ttl": 604800000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.warehouse.retry",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.direct",
         "x-dead-letter-routing-key": "warehouse.ticket",
-        "x-message-ttl": 10000
+        "x-dead-letter-strategy": "at-least-once",
+        "x-message-ttl": 10000,
+        "x-overflow": "reject-publish",
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.label",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.dead.dlx",
         "x-dead-letter-routing-key": "label.dead",
         "x-max-length": 10000,
-        "x-message-ttl": 86400000
+        "x-message-ttl": 86400000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.label.dlq",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-max-length": 50000,
-        "x-message-ttl": 604800000
+        "x-message-ttl": 604800000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.label.retry",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.direct",
         "x-dead-letter-routing-key": "label.gen",
-        "x-message-ttl": 10000
+        "x-dead-letter-strategy": "at-least-once",
+        "x-message-ttl": 10000,
+        "x-overflow": "reject-publish",
+        "x-queue-type": "quorum"
       }
     }
   ],
@@ -330,32 +382,118 @@ EOF
 # Compose file para RabbitMQ
 cat << 'EOF' > compose.yml
 services:
-  rutaexpress-rabbitmq:
-    image: rabbitmq:3.13-management-alpine
-    container_name: rutaexpress-rabbitmq
+  rabbitmq1:
+    image: rabbitmq:3.13.7-management-alpine
+    container_name: rutaexpress-rabbitmq1
+    hostname: rabbitmq1
     restart: unless-stopped
+    mem_limit: 768m
     ports:
       - "5672:5672"
       - "15672:15672"
-    environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+    env_file: .env
     volumes:
+      - rabbitmq1_data:/var/lib/rabbitmq
       - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ./definitions.json:/etc/rabbitmq/definitions.json:ro
-      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - rutaexpress-net
+
+  rabbitmq2:
+    image: rabbitmq:3.13.7-management-alpine
+    container_name: rutaexpress-rabbitmq2
+    hostname: rabbitmq2
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      rabbitmq1:
+        condition: service_healthy
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    env_file: .env
+    volumes:
+      - rabbitmq2_data:/var/lib/rabbitmq
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - rutaexpress-net
+
+  rabbitmq3:
+    image: rabbitmq:3.13.7-management-alpine
+    container_name: rutaexpress-rabbitmq3
+    hostname: rabbitmq3
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      rabbitmq1:
+        condition: service_healthy
+    ports:
+      - "5674:5672"
+      - "15674:15672"
+    env_file: .env
+    volumes:
+      - rabbitmq3_data:/var/lib/rabbitmq
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - rutaexpress-net
 
 volumes:
-  rabbitmq_data:
+  rabbitmq1_data:
     driver: local
+  rabbitmq2_data:
+    driver: local
+  rabbitmq3_data:
+    driver: local
+
+networks:
+  rutaexpress-net:
+    driver: bridge
 EOF
 
-echo "=== [3/4] Levantando contenedor RabbitMQ ==="
+echo "=== [3/4] Generando cookie de Erlang y levantando cluster RabbitMQ ==="
+umask 077
+printf 'RABBITMQ_ERLANG_COOKIE=%s\n' "$(openssl rand -hex 32)" > /opt/rutaexpress/mq/.env
+
 docker compose up -d
 
-echo "=== [4/4] Verificando salud del servicio y asegurando credenciales ==="
-sleep 10
-docker exec rutaexpress-rabbitmq rabbitmqctl change_password guest guest || true
+echo "=== [4/4] Verificando salud del cluster y asegurando credenciales ==="
+FORMADO=0
+for i in $(seq 1 90); do
+  RUNNING=$(docker exec rutaexpress-rabbitmq1 rabbitmqctl cluster_status --formatter json 2>/dev/null | grep -o '"running_nodes":\[[^]]*\]' || true)
+  if echo "$RUNNING" | grep -q "rabbit@rabbitmq1" && echo "$RUNNING" | grep -q "rabbit@rabbitmq2" && echo "$RUNNING" | grep -q "rabbit@rabbitmq3"; then
+    echo "Cluster de tres nodos sincronizado exitosamente tras $i intentos."
+    FORMADO=1
+    break
+  fi
+  sleep 2
+done
+
+if [ "$FORMADO" -ne 1 ]; then
+  echo "ERROR: el cluster RabbitMQ no alcanzo 3 nodos en ejecucion en 180 s" >&2
+  docker exec rutaexpress-rabbitmq1 rabbitmqctl cluster_status || true
+  exit 1
+fi
+docker exec rutaexpress-rabbitmq1 rabbitmqctl change_password guest guest || true
 docker ps
 curl -s -u guest:guest http://localhost:15672/api/overview | grep -o '"rabbitmq_version":"[^"]*"' || true
 echo "=== Bootstrap RabbitMQ completado exitosamente ==="
