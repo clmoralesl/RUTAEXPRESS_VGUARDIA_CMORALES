@@ -75,109 +75,124 @@
     {
       "name": "q.cmd.email",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.dead.dlx",
         "x-dead-letter-routing-key": "email.dead",
         "x-max-length": 10000,
-        "x-message-ttl": 86400000
+        "x-message-ttl": 86400000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.email.dlq",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-max-length": 50000,
-        "x-message-ttl": 604800000
+        "x-message-ttl": 604800000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.email.retry",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.direct",
         "x-dead-letter-routing-key": "email.send",
-        "x-message-ttl": 10000
+        "x-dead-letter-strategy": "at-least-once",
+        "x-message-ttl": 10000,
+        "x-overflow": "reject-publish",
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.warehouse",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.dead.dlx",
         "x-dead-letter-routing-key": "warehouse.dead",
         "x-max-length": 10000,
-        "x-message-ttl": 86400000
+        "x-message-ttl": 86400000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.warehouse.dlq",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-max-length": 50000,
-        "x-message-ttl": 604800000
+        "x-message-ttl": 604800000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.warehouse.retry",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.direct",
         "x-dead-letter-routing-key": "warehouse.ticket",
-        "x-message-ttl": 10000
+        "x-dead-letter-strategy": "at-least-once",
+        "x-message-ttl": 10000,
+        "x-overflow": "reject-publish",
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.label",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.dead.dlx",
         "x-dead-letter-routing-key": "label.dead",
         "x-max-length": 10000,
-        "x-message-ttl": 86400000
+        "x-message-ttl": 86400000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.label.dlq",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-max-length": 50000,
-        "x-message-ttl": 604800000
+        "x-message-ttl": 604800000,
+        "x-queue-type": "quorum"
       }
     },
     {
       "name": "q.cmd.label.retry",
       "vhost": "/",
-      "type": "classic",
+      "type": "quorum",
       "durable": true,
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "cmd.direct",
         "x-dead-letter-routing-key": "label.gen",
-        "x-message-ttl": 10000
+        "x-dead-letter-strategy": "at-least-once",
+        "x-message-ttl": 10000,
+        "x-overflow": "reject-publish",
+        "x-queue-type": "quorum"
       }
     }
   ],

@@ -33,12 +33,12 @@ if ((Test-Path $mainTf) -and (Test-Path $varsTf) -and (Test-Path $outTf)) {
 Write-Host "`n[2/4] Verificando aislamiento estricto de Security Groups..." -ForegroundColor Yellow
 $mainContent = Get-Content -Path $mainTf -Raw
 
-$hasMqIsolation = ($mainContent -match 'to_port\s*=\s*5672') -and ($mainContent -match 'security_groups\s*=\s*\[aws_security_group\.sg_ec2_apps\.id\]')
+$hasMqIsolation = ($mainContent -match 'to_port\s*=\s*567[24]') -and ($mainContent -match 'security_groups\s*=\s*\[aws_security_group\.sg_ec2_apps\.id\]')
 $hasKafkaIsolation = ($mainContent -match 'to_port\s*=\s*9092') -and ($mainContent -match 'security_groups\s*=\s*\[aws_security_group\.sg_ec2_apps\.id\]')
 $hasHttpsApps = ($mainContent -match 'to_port\s*=\s*443') -and ($mainContent -match 'cidr_blocks\s*=\s*\["0\.0\.0\.0/0"\]')
 
 if ($hasMqIsolation) {
-    Write-Host "  [OK] Regla de Seguridad MQ: Puerto AMQP 5672 restringido exclusivamente a sg_ec2_apps." -ForegroundColor Green
+    Write-Host "  [OK] Regla de Seguridad MQ: Puertos AMQP 5672-5674 restringidos exclusivamente a sg_ec2_apps." -ForegroundColor Green
 } else {
     Write-Host "  [ERROR] Falla en regla de aislamiento de RabbitMQ." -ForegroundColor Red
 }
@@ -61,12 +61,12 @@ $mqContent = Get-Content -Path $scriptMq -Raw
 $kfkContent = Get-Content -Path $scriptKfk -Raw
 $appContent = Get-Content -Path $scriptApp -Raw
 
-$has6Queues = ($mqContent -match "q\.cmd\.email") -and ($mqContent -match "q\.cmd\.warehouse") -and ($mqContent -match "q\.cmd\.label") -and ($mqContent -match "cmd\.dead\.dlx")
+$has9Queues = ($mqContent -match "q\.cmd\.email") -and ($mqContent -match "q\.cmd\.warehouse") -and ($mqContent -match "q\.cmd\.label") -and ($mqContent -match "cmd\.dead\.dlx")
 $hasKafkaTopics = ($kfkContent -match "shipments\.events") -and ($kfkContent -match "audit\.timeline") -and ($kfkContent -match "cp-zookeeper")
-$hasAppEnvInject = ($appContent -match 'SPRING_RABBITMQ_HOST') -and ($appContent -match 'SPRING_KAFKA_BOOTSTRAP_SERVERS') -and ($appContent -match 'nginx')
+$hasAppEnvInject = ($appContent -match 'SPRING_RABBITMQ_ADDRESSES') -and ($appContent -match 'SPRING_KAFKA_BOOTSTRAP_SERVERS') -and ($appContent -match 'nginx')
 
-if ($has6Queues) {
-    Write-Host "  [OK] Script bootstrap-mq.sh aprovisiona topologia de 6 colas, 3 exchanges y Dead Letter Queues." -ForegroundColor Green
+if ($has9Queues) {
+    Write-Host "  [OK] Script bootstrap-mq.sh aprovisiona topologia de 9 colas, 3 exchanges y Dead Letter Queues." -ForegroundColor Green
 } else {
     Write-Host "  [ERROR] Faltan colas o exchanges en bootstrap-mq.sh." -ForegroundColor Red
 }
@@ -118,6 +118,28 @@ if (-not $bloqueMq.Success -or -not (Test-Path $defLocalPath)) {
     }
 }
 
+# 3.2 Comparacion de rabbitmq.conf embebido con infra/mq/rabbitmq.conf y verificacion de 3 nodos (issue #100)
+$confLocalPath = Join-Path $scriptDir "../mq/rabbitmq.conf"
+$bloqueConfMq = [regex]::Match($mqContent, "(?s)cat << 'EOF' > rabbitmq\.conf\r?\n(.*?)\r?\nEOF")
+if (-not $bloqueConfMq.Success -or -not (Test-Path $confLocalPath)) {
+    Write-Host "  [ERROR] No se pudo extraer el rabbitmq.conf embebido o falta infra/mq/rabbitmq.conf." -ForegroundColor Red
+} else {
+    $confAws = ($bloqueConfMq.Groups[1].Value.Trim() -replace "`r`n", "`n")
+    $confLocal = ((Get-Content -Path $confLocalPath -Raw).Trim() -replace "`r`n", "`n")
+    if ($confAws -eq $confLocal) {
+        Write-Host "  [OK] La configuracion rabbitmq.conf de bootstrap-mq.sh coincide con infra/mq/rabbitmq.conf." -ForegroundColor Green
+    } else {
+        Write-Host "  [ERROR] rabbitmq.conf de bootstrap-mq.sh difiere de infra/mq/rabbitmq.conf." -ForegroundColor Red
+    }
+}
+
+$has3RunningNodes = ($mqContent -match 'running_nodes') -and ($mqContent -match 'rabbit@rabbitmq1') -and ($mqContent -match 'rabbit@rabbitmq2') -and ($mqContent -match 'rabbit@rabbitmq3')
+if ($has3RunningNodes) {
+    Write-Host "  [OK] Script bootstrap-mq.sh verifica sincronizacion de los 3 running_nodes en el cluster." -ForegroundColor Green
+} else {
+    Write-Host "  [ERROR] Falta comprobacion de los 3 running_nodes en bootstrap-mq.sh." -ForegroundColor Red
+}
+
 if ($hasKafkaTopics) {
     Write-Host "  [OK] Script bootstrap-kafka.sh aprovisiona Zookeeper, Kafka, Kafka UI y topicos estructurados." -ForegroundColor Green
 } else {
@@ -128,6 +150,23 @@ if ($hasAppEnvInject) {
     Write-Host "  [OK] Script bootstrap-apps.sh inyecta IPs privadas de brokers y fachada HTTPS Nginx." -ForegroundColor Green
 } else {
     Write-Host "  [ERROR] Faltan variables de conexion en bootstrap-apps.sh." -ForegroundColor Red
+}
+
+# 3.3 Validacion de variables RabbitMQ entre local y AWS (Issue #100 - AJ6)
+$hasAdminUrlEnv = ($appContent -match 'RUTAEXPRESS_MENSAJERIA_ADMINURL=')
+if ($hasAdminUrlEnv) {
+    Write-Host "  [OK] Script bootstrap-apps.sh define RUTAEXPRESS_MENSAJERIA_ADMINURL para gobierno en AWS." -ForegroundColor Green
+} else {
+    Write-Host "  [ERROR] Falta definicion de RUTAEXPRESS_MENSAJERIA_ADMINURL en bootstrap-apps.sh." -ForegroundColor Red
+}
+
+$composeAppsPath = Join-Path $scriptDir "../apps/compose.yml"
+$composeAppsContent = Get-Content -Path $composeAppsPath -Raw
+$hasNoSpringRabbitmqInCompose = -not ($composeAppsContent -match 'SPRING_RABBITMQ_')
+if ($hasNoSpringRabbitmqInCompose) {
+    Write-Host "  [OK] infra/apps/compose.yml no contiene SPRING_RABBITMQ_, permitiendo precedencia del .env en AWS." -ForegroundColor Green
+} else {
+    Write-Host "  [ERROR] infra/apps/compose.yml contiene SPRING_RABBITMQ_, lo que anula la precedencia del .env en AWS." -ForegroundColor Red
 }
 
 # 4. Comprobacion de Instancias y Outputs

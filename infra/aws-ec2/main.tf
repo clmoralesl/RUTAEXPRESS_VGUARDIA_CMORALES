@@ -150,31 +150,31 @@ resource "aws_security_group" "sg_ec2_apps" {
 # Security Group para el cluster RabbitMQ (ec2-mq)
 resource "aws_security_group" "sg_ec2_mq" {
   name        = "${var.project_name}-sg-ec2-mq"
-  description = "Aislamiento estricto de RabbitMQ. Puerto AMQP 5672 restringido a ec2-apps"
+  description = "Aislamiento estricto de RabbitMQ. Puertos AMQP 5672-5674 restringidos a ec2-apps"
   vpc_id      = aws_vpc.rutaexpress_vpc.id
 
   # Regla innegociable: Solo la maquina de aplicaciones puede enviar mensajes AMQP
   ingress {
-    description     = "Puerto AMQP 5672 accesible unicamente desde ec2-apps"
+    description     = "Puertos AMQP 5672-5674 accesibles unicamente desde ec2-apps"
     from_port       = 5672
-    to_port         = 5672
+    to_port         = 5674
     protocol        = "tcp"
     security_groups = [aws_security_group.sg_ec2_apps.id]
   }
 
 
   ingress {
-    description     = "API HTTP de administracion 15672 desde ec2-apps (ms-rutaexpress-mensajeria)"
+    description     = "API HTTP de administracion 15672-15674 desde ec2-apps (ms-rutaexpress-mensajeria)"
     from_port       = 15672
-    to_port         = 15672
+    to_port         = 15674
     protocol        = "tcp"
     security_groups = [aws_security_group.sg_ec2_apps.id]
   }
 
   ingress {
-    description = "RabbitMQ Management UI para monitoreo"
+    description = "RabbitMQ Management UI 15672-15674 para monitoreo"
     from_port   = 15672
-    to_port     = 15672
+    to_port     = 15674
     protocol    = "tcp"
     cidr_blocks = [var.allowed_admin_cidr]
   }
