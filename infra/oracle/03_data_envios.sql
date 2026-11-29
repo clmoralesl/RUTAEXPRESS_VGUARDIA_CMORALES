@@ -21,7 +21,7 @@ INSERT INTO USER_ENVIOS.ENVIOS (
     calle_destino, numero_destino, complemento_destino, id_comuna_destino,
     peso_kg, estado
 ) VALUES (
-    'RTX-2026-000001', '15678901-2', '18234567-8',
+    'RTX-2026-000001', '15678901-1', '18234567-9',
     'Av. Providencia', '1234', 'Oficina 402', 13123,
     'Calle Los Aromos', '456', NULL, 13119,
     2.50, 'CREADO'
@@ -34,7 +34,7 @@ INSERT INTO USER_ENVIOS.ENVIOS (
     calle_destino, numero_destino, complemento_destino, id_comuna_destino,
     peso_kg, estado
 ) VALUES (
-    'RTX-2026-000002', '12345678-9', '19876543-2',
+    'RTX-2026-000002', '12345678-5', '19876543-0',
     'Av. Apoquindo', '4500', 'Piso 12', 13114,
     'Pasaje El Roble', '789', NULL, 13124,
     1.20, 'ACEPTADO'
@@ -47,7 +47,7 @@ INSERT INTO USER_ENVIOS.ENVIOS (
     calle_destino, numero_destino, complemento_destino, id_comuna_destino,
     peso_kg, estado
 ) VALUES (
-    'RTX-2026-000003', '76543210-K', '14567890-1',
+    'RTX-2026-000003', '76543210-3', '14567890-0',
     'Av. Vicuña Mackenna', '890', NULL, 13120,
     'Av. Valparaíso', '340', 'Local 5', 5109,
     5.80, 'EN_BODEGA'
@@ -60,7 +60,7 @@ INSERT INTO USER_ENVIOS.ENVIOS (
     calle_destino, numero_destino, complemento_destino, id_comuna_destino,
     peso_kg, estado
 ) VALUES (
-    'RTX-2026-000004', '16789012-3', '17890123-4',
+    'RTX-2026-000004', '16789012-1', '17890123-0',
     'Calle Brasil', '560', NULL, 13101,
     'Av. Barros Luco', '1200', NULL, 5601,
     3.10, 'EN_RUTA'
@@ -73,7 +73,7 @@ INSERT INTO USER_ENVIOS.ENVIOS (
     calle_destino, numero_destino, complemento_destino, id_comuna_destino,
     peso_kg, estado
 ) VALUES (
-    'RTX-2026-000005', '11223344-5', '13456789-0',
+    'RTX-2026-000005', '11223344-K', '13456789-9',
     'Av. Libertador Bernardo O''Higgins', '2100', 'Depto 301', 13101,
     'Av. Pedro de Valdivia', '550', NULL, 8101,
     0.75, 'ENTREGADO'
@@ -86,7 +86,7 @@ INSERT INTO USER_ENVIOS.ENVIOS (
     calle_destino, numero_destino, complemento_destino, id_comuna_destino,
     peso_kg, estado
 ) VALUES (
-    'RTX-2026-000006', '99887766-5', '16543210-9',
+    'RTX-2026-000006', '99887766-0', '16543210-K',
     'Av. Grecia', '3450', NULL, 13118,
     'Calle San Martín', '890', NULL, 6101,
     4.00, 'CANCELADO'
@@ -99,7 +99,7 @@ INSERT INTO USER_ENVIOS.ENVIOS (
     calle_destino, numero_destino, complemento_destino, id_comuna_destino,
     peso_kg, estado
 ) VALUES (
-    'RTX-2026-000007', '14321987-6', '20123456-7',
+    'RTX-2026-000007', '14321987-9', '20123456-5',
     'Av. Matta', '780', NULL, 13101,
     'Av. Balmaceda', '1500', 'Torre A Depto 102', 2101,
     8.40, 'EN_RUTA'
@@ -112,7 +112,7 @@ INSERT INTO USER_ENVIOS.ENVIOS (
     calle_destino, numero_destino, complemento_destino, id_comuna_destino,
     peso_kg, estado
 ) VALUES (
-    'RTX-2026-000008', '10987654-3', '15432109-8',
+    'RTX-2026-000008', '10987654-2', '15432109-8',
     'Calle Freire', '450', NULL, 13401,
     'Av. Alemania', '1100', NULL, 9101,
     2.10, 'ENTREGADO'
