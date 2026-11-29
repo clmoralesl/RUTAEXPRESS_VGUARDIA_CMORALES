@@ -252,6 +252,32 @@ cat << 'EOF' > definitions.json
         "x-overflow": "reject-publish",
         "x-queue-type": "quorum"
       }
+    },
+    {
+      "name": "q.evt.ticket.generado",
+      "vhost": "/",
+      "type": "quorum",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "cmd.dead.dlx",
+        "x-dead-letter-routing-key": "ticket.generado.dead",
+        "x-max-length": 10000,
+        "x-message-ttl": 86400000,
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "q.evt.ticket.generado.dlq",
+      "vhost": "/",
+      "type": "quorum",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-max-length": 50000,
+        "x-message-ttl": 604800000,
+        "x-queue-type": "quorum"
+      }
     }
   ],
   "bindings": [
@@ -373,6 +399,22 @@ cat << 'EOF' > definitions.json
       "destination": "q.cmd.label.dlq",
       "destination_type": "queue",
       "routing_key": "q.cmd.label.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "cmd.direct",
+      "vhost": "/",
+      "destination": "q.evt.ticket.generado",
+      "destination_type": "queue",
+      "routing_key": "ticket.generado",
+      "arguments": {}
+    },
+    {
+      "source": "cmd.dead.dlx",
+      "vhost": "/",
+      "destination": "q.evt.ticket.generado.dlq",
+      "destination_type": "queue",
+      "routing_key": "ticket.generado.dead",
       "arguments": {}
     }
   ]

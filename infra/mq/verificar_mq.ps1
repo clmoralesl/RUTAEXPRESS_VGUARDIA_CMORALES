@@ -6,8 +6,8 @@
     1. Disponibilidad del clúster RabbitMQ y Management API en puerto 15672 (3 nodos activos y sin alarmas).
     1b. Feature flag 'stream_queue' activo (requerido para at-least-once).
     2. Existencia y configuración de los 3 Exchanges (cmd.direct, cmd.topic, cmd.dead.dlx).
-    3. Existencia y configuración de las 9 Colas Quorum (3 principales + 3 DLQ + 3 de espera), sus miembros y líder.
-    4. Existencia de los 15 Bindings requeridos (y ausencia de bindings explícitos hacia colas de espera).
+    3. Existencia y configuración de las 11 Colas Quorum (4 principales + 4 DLQ + 3 de espera), sus miembros y líder.
+    4. Existencia de los 17 Bindings requeridos (y ausencia de bindings explícitos hacia colas de espera).
     5. Prueba E2E de enrutamiento y derivación automática a DLQ ante rechazo (NACK requeue=false).
     6. Prueba opcional de conmutación de líder y cero pérdida de mensajes ante caída de rabbitmq1 (-PruebaCaida).
 #>
@@ -124,7 +124,7 @@ foreach ($exp in $expectedExchanges) {
 }
 
 # 3. Verificar las 9 Colas Quorum
-Write-Info "`n3. Verificando las 9 Colas Quorum (3 principales + 3 DLQ + 3 de espera)..."
+Write-Info "`n3. Verificando las 11 Colas Quorum (4 principales + 4 DLQ + 3 de espera)..."
 $expectedQueues = @(
     @{ Name = "q.cmd.email"; Tipo = "Principal"; Dlk = "email.dead" },
     @{ Name = "q.cmd.email.dlq"; Tipo = "Dlq" },
@@ -134,7 +134,9 @@ $expectedQueues = @(
     @{ Name = "q.cmd.warehouse.retry"; Tipo = "Espera"; Dlk = "warehouse.ticket" },
     @{ Name = "q.cmd.label"; Tipo = "Principal"; Dlk = "label.dead" },
     @{ Name = "q.cmd.label.dlq"; Tipo = "Dlq" },
-    @{ Name = "q.cmd.label.retry"; Tipo = "Espera"; Dlk = "label.gen" }
+    @{ Name = "q.cmd.label.retry"; Tipo = "Espera"; Dlk = "label.gen" },
+    @{ Name = "q.evt.ticket.generado"; Tipo = "Principal"; Dlk = "ticket.generado.dead" },
+    @{ Name = "q.evt.ticket.generado.dlq"; Tipo = "Dlq" }
 )
 
 foreach ($q in $expectedQueues) {
@@ -241,7 +243,9 @@ $keyBindings = @(
     @{ Source = "cmd.dead.dlx"; Dest = "q.cmd.warehouse.dlq"; Key = "warehouse.ticket" },
     @{ Source = "cmd.dead.dlx"; Dest = "q.cmd.warehouse.dlq"; Key = "q.cmd.warehouse.dlq" },
     @{ Source = "cmd.dead.dlx"; Dest = "q.cmd.label.dlq"; Key = "label.gen" },
-    @{ Source = "cmd.dead.dlx"; Dest = "q.cmd.label.dlq"; Key = "q.cmd.label.dlq" }
+    @{ Source = "cmd.dead.dlx"; Dest = "q.cmd.label.dlq"; Key = "q.cmd.label.dlq" },
+    @{ Source = "cmd.direct"; Dest = "q.evt.ticket.generado"; Key = "ticket.generado" },
+    @{ Source = "cmd.dead.dlx"; Dest = "q.evt.ticket.generado.dlq"; Key = "ticket.generado.dead" }
 )
 
 foreach ($b in $keyBindings) {
