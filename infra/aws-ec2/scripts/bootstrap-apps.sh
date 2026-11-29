@@ -58,9 +58,12 @@ mkdir -p /opt/rutaexpress/RUTAEXPRESS_VGUARDIA_CMORALES/infra/oracle/wallet
 echo "Directorio de wallet preparado. La inyeccion de certificados se realiza post-arranque."
 
 echo "=== [3/6] Escribiendo variables de entorno unificadas (.env) ==="
+TOKEN_IMDS=$(curl -sS -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
+IP_PUBLICA=$(curl -sS -H "X-aws-ec2-metadata-token: $TOKEN_IMDS" http://169.254.169.254/latest/meta-data/public-ipv4)
 RUTAEXPRESS_SECRETO_INTERNO="$${RUTAEXPRESS_SECRETO_INTERNO:-$(openssl rand -hex 32)}"
 
 cat << EOF > /opt/rutaexpress/.env
+RUTAEXPRESS_URL_PUBLICA=https://$IP_PUBLICA
 SPRING_PROFILES_ACTIVE=prod
 SPRING_RABBITMQ_ADDRESSES=$RABBITMQ_HOST:5672,$RABBITMQ_HOST:5673,$RABBITMQ_HOST:5674
 SPRING_RABBITMQ_USERNAME=guest
