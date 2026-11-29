@@ -55,6 +55,9 @@ infra/*.pem
 **/*.tfstate
 **/*.tfstate.*
 **/.terraform.lock.hcl
+*.tfplan
+tfplan
+infra/**/tfplan
 
 # Ignorar carpetas clonadas de los microservicios individuales
 ms-rutaexpress-bff/
