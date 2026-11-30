@@ -1,0 +1,2 @@
+infra/aws-ec2/scripts/*.sh text eol=lf
+infra/aws-ec2/scripts/pruebas/*.sh text eol=lf

@@ -107,8 +107,10 @@ services:
       - SPRING_PROFILES_ACTIVE=dev
       - SERVER_PORT=8083
       - RABBITMQ_ADDRESSES=rutaexpress-rabbitmq1:5672,rutaexpress-rabbitmq2:5672,rutaexpress-rabbitmq3:5672
-      - SPRING_MAIL_HOST=rutaexpress-mailpit
-      - SPRING_MAIL_PORT=1025
+      # Mailpit por defecto (Issue #133). SPRING_MAIL_HOST y SPRING_MAIL_PORT del .env raiz tienen prioridad
+      # porque llegan por env_file y application.properties los lee antes que este respaldo. Ver infra/apps/README.md, seccion 3.
+      - RUTAEXPRESS_CORREO_SMTP_HOST_DEFECTO=rutaexpress-mailpit
+      - RUTAEXPRESS_CORREO_SMTP_PUERTO_DEFECTO=1025
     networks:
       - rutaexpress-network
     restart: unless-stopped
