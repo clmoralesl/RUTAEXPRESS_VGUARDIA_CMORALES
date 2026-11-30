@@ -255,3 +255,59 @@ Si una recreacion de contenedores se corta a mitad (por ejemplo, porque se perdi
    sudo docker compose -f infra/apps/compose.yml up -d --no-build --force-recreate ms-rutaexpress-envios ms-rutaexpress-catalogo ms-rutaexpress-auditoria ms-rutaexpress-bff
    ```
 3. Repetir el paso 1 y confirmar que los cuatro aparecen como `Up` con su nombre normal.
+
+---
+
+## Correo con Gmail (Issue #133)
+
+El despliegue en AWS EC2 permite configurar el envio real de correos mediante Gmail SMTP sin exponer contrasenas en el estado de Terraform ni en archivos versionados.
+
+### 1. Creacion del parametro seguro en AWS SSM Parameter Store
+1. En la consola de administracion de AWS, navegar a **Systems Manager** > **Parameter Store** y hacer clic en **Create parameter**.
+2. Configurar los campos:
+   - **Name:** `/rutaexpress/correo/smtp-password` (o ruta jerarquica equivalente).
+   - **Tier:** `Standard`.
+   - **Type:** `SecureString`.
+   - **KMS Key Source:** `My current account` (clave administrada por defecto `aws/ssm`).
+   - **Value:** La contrasena de aplicacion de 16 letras generada en la cuenta de Google, ingresada **sin espacios ni comillas**.
+3. Guardar el parametro. **No utilizar** `aws ssm put-parameter --value` en la terminal o scripts de linea de comandos para evitar registrar la credencial en el historial del shell.
+
+### 2. Configuracion de Terraform y Despliegue
+1. En `infra/aws-ec2/terraform.tfvars`, descomentar y definir:
+   ```hcl
+   correo_smtp_usuario       = "cuenta-proyecto@gmail.com"
+   correo_smtp_parametro_ssm = "/rutaexpress/correo/smtp-password"
+   ```
+2. Ejecutar el despliegue con `terraform apply`. La instancia `ec2-apps` asociara el perfil de instancia IAM (`LabInstanceProfile` en AWS Academy) e IMDSv2 con limite de un salto (`http_put_response_hop_limit = 1`).
+   
+   Nota sobre el sistema operativo: La AMI configurada es Ubuntu 22.04 LTS (`main.tf`), cuyos repositorios oficiales incluyen el paquete `awscli` (AWS CLI v1). Si se actualiza a Ubuntu 24.04 LTS en el futuro, `awscli` ya no forma parte de los repositorios estandar de apt y requerira instalacion alternativa.
+
+### 3. Comprobacion de lectura sin revelar el secreto
+Para verificar que el parametro existe y es accesible sin exponer su contenido sensible:
+```bash
+aws ssm get-parameter --name "/rutaexpress/correo/smtp-password" --query Parameter.Name
+```
+
+### 4. Rotacion de la contrasena de aplicacion
+Si se regenera o cambia la contrasena en Google:
+1. Actualizar el valor del parametro en AWS SSM Parameter Store.
+2. Conectarse por SSH a `ec2-apps` y ejecutar el script de configuracion con permisos de superusuario:
+   ```bash
+   sudo bash /opt/rutaexpress/RUTAEXPRESS_VGUARDIA_CMORALES/infra/aws-ec2/scripts/configurar_correo.sh
+   ```
+3. Recrear el contenedor de notificaciones:
+   ```bash
+   cd /opt/rutaexpress/RUTAEXPRESS_VGUARDIA_CMORALES
+   sudo docker compose -f infra/apps/compose.yml up -d --force-recreate ms-rutaexpress-notificaciones
+   ```
+
+### 5. Riesgo residual declarado
+En modo Gmail, la instancia `ec2-apps` se ejecuta asociada al rol `LabRole` (mediante `LabInstanceProfile`), el cual posee permisos administrativos amplios en entornos AWS Academy / Learner Lab.
+- Los contenedores dentro de la red Docker no alcanzan las credenciales de la instancia gracias a la configuracion de IMDSv2 con un solo salto de red (`http_put_response_hop_limit = 1`).
+- Sin embargo, cualquier operador con acceso SSH y privilegios `sudo` dentro de la maquina host puede inspeccionar los archivos `.env` en disco.
+- El restablecimiento (reset) de la sesion del laboratorio AWS Academy borra los parametros de SSM, lo que provocara que el script retorne a modo Mailpit en el siguiente aprovisionamiento.
+
+### 6. Retorno al modo Mailpit en AWS
+Para deshabilitar Gmail y volver al simulador local Mailpit:
+- **Desde Terraform:** Vaciar las variables `correo_smtp_usuario = ""` y `correo_smtp_parametro_ssm = ""` en `terraform.tfvars` y aplicar con `terraform apply`.
+- **Desde la instancia en caliente:** Vaciar la variable `CORREO_SMTP_PARAMETRO_SSM=""` en `/opt/rutaexpress/correo.conf`, ejecutar `sudo bash /opt/rutaexpress/RUTAEXPRESS_VGUARDIA_CMORALES/infra/aws-ec2/scripts/configurar_correo.sh` y recrear el contenedor `ms-rutaexpress-notificaciones`.

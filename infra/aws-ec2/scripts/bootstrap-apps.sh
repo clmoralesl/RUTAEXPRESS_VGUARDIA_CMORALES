@@ -12,7 +12,7 @@ KAFKA_SERVERS="${KAFKA_PRIVATE_IP}:9092"
 
 echo "=== [1/6] Actualizando sistema e instalando Docker, Git y OpenSSL ==="
 apt-get update -y
-apt-get install -y ca-certificates curl gnupg lsb-release openssl git unzip
+apt-get install -y ca-certificates curl gnupg lsb-release openssl git unzip awscli
 
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
@@ -109,6 +109,15 @@ cp /opt/rutaexpress/.env /opt/rutaexpress/RUTAEXPRESS_VGUARDIA_CMORALES/.env
 for repo in rutaexpress-frontend ms-rutaexpress-bff ms-rutaexpress-envios ms-rutaexpress-catalogo ms-rutaexpress-notificaciones ms-rutaexpress-auditoria ms-rutaexpress-reportes ms-rutaexpress-mensajeria; do
   [ -e "/opt/rutaexpress/RUTAEXPRESS_VGUARDIA_CMORALES/$repo" ] || ln -s "/opt/rutaexpress/$repo" "/opt/rutaexpress/RUTAEXPRESS_VGUARDIA_CMORALES/$repo"
 done
+
+echo "=== [3b/6] Correo saliente: Mailpit o Gmail (Issue #133) ==="
+cat << EOF > /opt/rutaexpress/correo.conf
+CORREO_SMTP_USUARIO=${CORREO_SMTP_USUARIO}
+CORREO_SMTP_PARAMETRO_SSM=${CORREO_SMTP_PARAMETRO_SSM}
+AWS_REGION=${AWS_REGION}
+EOF
+bash /opt/rutaexpress/RUTAEXPRESS_VGUARDIA_CMORALES/infra/aws-ec2/scripts/configurar_correo.sh \
+  || echo "ERROR: configurar_correo.sh fallo; el correo queda en Mailpit" >&2
 
 echo "=== [4/6] Generando certificados SSL para Nginx en la nube ==="
 mkdir -p /opt/rutaexpress/RUTAEXPRESS_VGUARDIA_CMORALES/infra/nginx/certs

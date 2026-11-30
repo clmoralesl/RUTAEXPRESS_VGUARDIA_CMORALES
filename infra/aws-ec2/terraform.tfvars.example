@@ -19,3 +19,8 @@ azure_ad_tenant_id = "00000000-0000-0000-0000-000000000000"
 
 # Opcional: audiencias aceptadas por el JWT Authorizer (por defecto el App ID URI de la API)
 # api_audiencias_jwt = ["api://a55c035c-76ef-4ddf-ab9a-545d90386f03"]
+
+# Correo con Gmail (Issue #133). Opcional: sin estas lineas, ec2-apps usa Mailpit.
+# La contrasena de aplicacion NO va aqui: se crea como SecureString en SSM (ver README).
+# correo_smtp_usuario       = "cuenta-proyecto@gmail.com"
+# correo_smtp_parametro_ssm = "/rutaexpress/correo/smtp-password"

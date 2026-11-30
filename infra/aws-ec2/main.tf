@@ -335,6 +335,16 @@ resource "aws_instance" "ec2_apps" {
   key_name                    = var.ssh_key_name
   associate_public_ip_address = true
 
+  # Issue #133: el rol solo se conecta en modo Gmail, para leer la contrasena desde SSM
+  iam_instance_profile = var.correo_smtp_parametro_ssm == "" ? null : var.perfil_instancia_apps
+
+  # Solo IMDSv2 y un salto: los contenedores no alcanzan las credenciales de la instancia
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
   root_block_device {
     volume_size           = 35
     volume_type           = "gp3"
@@ -350,7 +360,17 @@ resource "aws_instance" "ec2_apps" {
     ORACLE_ENVIOS_PASSWORD    = var.oracle_envios_password
     ORACLE_CATALOGO_PASSWORD  = var.oracle_catalogo_password
     ORACLE_AUDITORIA_PASSWORD = var.oracle_auditoria_password
+    CORREO_SMTP_USUARIO       = var.correo_smtp_usuario
+    CORREO_SMTP_PARAMETRO_SSM = var.correo_smtp_parametro_ssm
+    AWS_REGION                = var.aws_region
   })
+
+  lifecycle {
+    precondition {
+      condition     = (var.correo_smtp_usuario == "") == (var.correo_smtp_parametro_ssm == "")
+      error_message = "correo_smtp_usuario y correo_smtp_parametro_ssm se informan juntas o ambas quedan vacias."
+    }
+  }
 
   depends_on = [
     aws_instance.ec2_mq,

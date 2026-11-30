@@ -181,3 +181,37 @@ variable "gateway_throttling_publico_tasa" {
     error_message = "gateway_throttling_publico_tasa debe ser al menos 1."
   }
 }
+
+# ==============================================================================
+# Correo saliente con Gmail (Issue #133). Opcional: con ambas vacias, ec2-apps usa Mailpit.
+# La contrasena de aplicacion NO pasa por Terraform: es un parametro SecureString de SSM
+# creado a mano (ver README, seccion de correo) que la instancia lee al arrancar.
+# ==============================================================================
+
+variable "correo_smtp_usuario" {
+  description = "Cuenta de Gmail del proyecto; tambien es el remitente. Vacia: Mailpit"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.correo_smtp_usuario == "" || can(regex("^[a-z0-9._+-]+@gmail\\.com$", var.correo_smtp_usuario))
+    error_message = "correo_smtp_usuario debe ser una direccion @gmail.com en minusculas o quedar vacia."
+  }
+}
+
+variable "correo_smtp_parametro_ssm" {
+  description = "Nombre del parametro SecureString de SSM con la contrasena de aplicacion. Vacio: Mailpit"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.correo_smtp_parametro_ssm == "" || can(regex("^(/[A-Za-z0-9_.-]+){1,5}$", var.correo_smtp_parametro_ssm))
+    error_message = "correo_smtp_parametro_ssm debe ser una ruta como /rutaexpress/correo/smtp-password o quedar vacio."
+  }
+}
+
+variable "perfil_instancia_apps" {
+  description = "Perfil de instancia IAM de ec2-apps en modo Gmail. En AWS Academy solo existe LabInstanceProfile"
+  type        = string
+  default     = "LabInstanceProfile"
+}
