@@ -63,11 +63,12 @@ services:
       - SERVER_PORT=8081
       - CATALOGO_SERVICE_URL=http://ms-rutaexpress-catalogo:8082
       - RABBITMQ_ADDRESSES=rutaexpress-rabbitmq1:5672,rutaexpress-rabbitmq2:5672,rutaexpress-rabbitmq3:5672
-      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - KAFKA_BOOTSTRAP_SERVERS=kafka1:29092,kafka2:29092,kafka3:29092
     volumes:
       - ../oracle/wallet:/opt/oracle/wallet:ro
     networks:
       - rutaexpress-network
+      - rutaexpress-net
     restart: unless-stopped
 
   # ----------------------------------------------------------------------------
@@ -113,6 +114,7 @@ services:
       - RUTAEXPRESS_CORREO_SMTP_PUERTO_DEFECTO=1025
     networks:
       - rutaexpress-network
+      - rutaexpress-net
     restart: unless-stopped
 
   # ----------------------------------------------------------------------------
@@ -149,6 +151,7 @@ services:
       - RABBITMQ_ADMIN_URL=http://rutaexpress-rabbitmq1:15672,http://rutaexpress-rabbitmq2:15672,http://rutaexpress-rabbitmq3:15672
     networks:
       - rutaexpress-network
+      - rutaexpress-net
     restart: unless-stopped
 
   # ----------------------------------------------------------------------------
@@ -166,11 +169,12 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - SERVER_PORT=8084
-      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - KAFKA_BOOTSTRAP_SERVERS=kafka1:29092,kafka2:29092,kafka3:29092
     volumes:
       - ../oracle/wallet:/opt/oracle/wallet:ro
     networks:
       - rutaexpress-network
+      - rutaexpress-net
     restart: unless-stopped
 
   # ----------------------------------------------------------------------------
@@ -188,9 +192,10 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - SERVER_PORT=8086
-      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - KAFKA_BOOTSTRAP_SERVERS=kafka1:29092,kafka2:29092,kafka3:29092
     networks:
       - rutaexpress-network
+      - rutaexpress-net
     restart: unless-stopped
 
   # ----------------------------------------------------------------------------
@@ -215,3 +220,6 @@ services:
 networks:
   rutaexpress-network:
     driver: bridge
+  rutaexpress-net:
+    name: rutaexpress-net
+    external: true

@@ -8,7 +8,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 RABBITMQ_HOST="${RABBITMQ_PRIVATE_IP}"
-KAFKA_SERVERS="${KAFKA_PRIVATE_IP}:9092"
+KAFKA_SERVERS="${KAFKA_PRIVATE_IP}:9092,${KAFKA_PRIVATE_IP}:9093,${KAFKA_PRIVATE_IP}:9094"
 
 echo "=== [1/6] Actualizando sistema e instalando Docker, Git y OpenSSL ==="
 apt-get update -y

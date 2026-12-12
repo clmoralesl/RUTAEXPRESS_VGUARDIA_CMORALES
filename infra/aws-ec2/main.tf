@@ -204,7 +204,7 @@ resource "aws_security_group" "sg_ec2_mq" {
 # Security Group para el cluster Kafka y Zookeeper (ec2-kafka)
 resource "aws_security_group" "sg_ec2_kafka" {
   name        = "${var.project_name}-sg-ec2-kafka"
-  description = "Aislamiento estricto de Kafka. Puerto 9092 restringido a ec2-apps"
+  description = "Aislamiento estricto de Kafka. Puertos 9092-9094 restringidos a ec2-apps"
   vpc_id      = aws_vpc.rutaexpress_vpc.id
 
   # Regla innegociable: Solo ec2-apps puede producir y consumir eventos de Kafka
@@ -212,6 +212,14 @@ resource "aws_security_group" "sg_ec2_kafka" {
     description     = "Broker Kafka 9092 accesible exclusivamente desde ec2-apps"
     from_port       = 9092
     to_port         = 9092
+    protocol        = "tcp"
+    security_groups = [aws_security_group.sg_ec2_apps.id]
+  }
+
+  ingress {
+    description     = "Brokers Kafka 9093-9094 accesibles exclusivamente desde ec2-apps"
+    from_port       = 9093
+    to_port         = 9094
     protocol        = "tcp"
     security_groups = [aws_security_group.sg_ec2_apps.id]
   }

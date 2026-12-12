@@ -51,9 +51,9 @@ variable "instance_type_mq" {
 }
 
 variable "instance_type_kafka" {
-  description = "Tipo de instancia EC2 para Zookeeper, Kafka y Kafka UI"
+  description = "Tipo de instancia EC2 para el cluster Zookeeper (3 nodos), Kafka (3 brokers) y Kafka UI (8 GiB requeridos: 3x256 MB ZK + 3x512 MB Kafka = 2.3 GB heap, mas Kafka UI ~400 MB y memoria nativa JVM; riesgo de OOM en 4 GiB)"
   type        = string
-  default     = "t3.medium"
+  default     = "t3.large"
 }
 
 variable "ssh_key_name" {
