@@ -188,7 +188,7 @@ Procedimiento para evidenciar alta disponibilidad y tolerancia a caidas ante com
 
 2. **Inspeccion de Quorum Queues en el panel web:**
    Abrir en el navegador `http://localhost:15672` (o IP publica de `ec2-mq`).
-   Ir a la pestana **Queues**: comprobar que las 9 colas muestran tipo `quorum`, un lider asignado y 3 miembros (`+2 replicas`).
+   Ir a la pestana **Queues**: comprobar que las 11 colas muestran tipo `quorum`, un lider asignado y 3 miembros (`+2 replicas`).
 
 3. **Exchanges del sistema:**
    En la pestana **Exchanges**, mostrar que `cmd.direct`, `cmd.topic` y `cmd.dead.dlx` continuan activos con sus enlaces.
@@ -203,7 +203,7 @@ Procedimiento para evidenciar alta disponibilidad y tolerancia a caidas ante com
    Abrir el panel del segundo nodo en `http://localhost:15673`.
    Comprobar que:
    - El cluster sigue operativo con mayoria de 2 nodos.
-   - Las 9 colas siguen disponibles.
+   - Las 11 colas siguen disponibles.
    - Se reeligio automaticamente un nuevo lider (`rabbit@rabbitmq2` o `rabbit@rabbitmq3`).
    - Los mensajes encolados se conservaron intactos.
 

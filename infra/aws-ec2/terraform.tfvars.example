@@ -7,6 +7,9 @@
 # Opcional: nombre del Key Pair de AWS (por defecto rutaexpress-key)
 # ssh_key_name = "vockey"
 
+# CIDR autorizado para SSH y consolas (obligatorio, sin valor por defecto, no admite /0).
+allowed_admin_cidr = "203.0.113.10/32"
+
 # Contrasenas de Oracle ATP (obligatorias, sin valor por defecto).
 # Reglas: entre 12 y 30 caracteres; solo letras, digitos, guion bajo, guion, punto o numeral.
 oracle_envios_password    = "CAMBIAR_contrasena_envios_1"

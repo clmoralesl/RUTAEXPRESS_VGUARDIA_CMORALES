@@ -41,7 +41,7 @@ variable "private_subnet_cidr" {
 variable "instance_type_apps" {
   description = "Tipo de instancia EC2 para frontend, BFF y microservicios"
   type        = string
-  default     = "t3.medium"
+  default     = "t3.large"
 }
 
 variable "instance_type_mq" {
@@ -63,9 +63,13 @@ variable "ssh_key_name" {
 }
 
 variable "allowed_admin_cidr" {
-  description = "CIDR autorizado para acceso SSH y consolas de administracion"
+  description = "CIDR autorizado para SSH y consolas (IP publica del administrador con /32)"
   type        = string
-  default     = "0.0.0.0/0"
+
+  validation {
+    condition     = can(cidrhost(var.allowed_admin_cidr, 0)) && !endswith(var.allowed_admin_cidr, "/0")
+    error_message = "allowed_admin_cidr debe ser un CIDR valido y no puede abrir a todo Internet (/0)."
+  }
 }
 
 # ==============================================================================

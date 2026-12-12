@@ -49,12 +49,14 @@ output "jwt_authorizer" {
 output "urls_acceso" {
   description = "Puntos de acceso HTTPS y paneles administrativos en la nube"
   value = {
-    api_gateway_url  = aws_apigatewayv2_stage.default_stage.invoke_url
-    frontend_https   = "https://${aws_instance.ec2_apps.public_ip}/"
-    salud_proxy      = "https://${aws_instance.ec2_apps.public_ip}/salud-proxy"
-    api_bff_salud    = "https://${aws_instance.ec2_apps.public_ip}/api/publico/salud"
-    rabbitmq_mgmt_ui = "http://${aws_instance.ec2_mq.public_ip}:15672/"
-    kafka_ui         = "http://${aws_instance.ec2_kafka.public_ip}:8085/"
+    api_gateway_url        = aws_apigatewayv2_stage.default_stage.invoke_url
+    frontend_https         = "https://${aws_instance.ec2_apps.public_ip}/"
+    salud_proxy            = "https://${aws_instance.ec2_apps.public_ip}/salud-proxy"
+    api_bff_salud          = "https://${aws_instance.ec2_apps.public_ip}/api/publico/salud"
+    rabbitmq_mgmt_ui       = "http://${aws_instance.ec2_mq.public_ip}:15672/"
+    rabbitmq_mgmt_ui_nodo2 = "http://${aws_instance.ec2_mq.public_ip}:15673/"
+    rabbitmq_mgmt_ui_nodo3 = "http://${aws_instance.ec2_mq.public_ip}:15674/"
+    kafka_ui               = "http://${aws_instance.ec2_kafka.public_ip}:8085/"
   }
 }
 

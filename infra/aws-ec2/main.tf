@@ -293,6 +293,10 @@ resource "aws_instance" "ec2_mq" {
 
   user_data = file("${path.module}/scripts/bootstrap-mq.sh")
 
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   tags = {
     Name        = "${var.project_name}-ec2-mq"
     Role        = "RabbitMQ-Cluster"
@@ -322,6 +326,10 @@ resource "aws_instance" "ec2_kafka" {
   user_data = templatefile("${path.module}/scripts/bootstrap-kafka.sh", {
     AWS_REGION = var.aws_region
   })
+
+  lifecycle {
+    ignore_changes = [ami]
+  }
 
   tags = {
     Name        = "${var.project_name}-ec2-kafka"
@@ -374,6 +382,8 @@ resource "aws_instance" "ec2_apps" {
   })
 
   lifecycle {
+    ignore_changes = [ami]
+
     precondition {
       condition     = (var.correo_smtp_usuario == "") == (var.correo_smtp_parametro_ssm == "")
       error_message = "correo_smtp_usuario y correo_smtp_parametro_ssm se informan juntas o ambas quedan vacias."
