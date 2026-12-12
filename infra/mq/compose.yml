@@ -7,7 +7,7 @@ services:
     mem_limit: 768m
     ports:
       - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:15672:15672"
     environment:
       RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:?definir RABBITMQ_ERLANG_COOKIE en infra/mq/.env}
     volumes:
@@ -34,7 +34,7 @@ services:
         condition: service_healthy
     ports:
       - "5673:5672"
-      - "15673:15672"
+      - "127.0.0.1:15673:15672"
     environment:
       RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:?definir RABBITMQ_ERLANG_COOKIE en infra/mq/.env}
     volumes:
@@ -61,7 +61,7 @@ services:
         condition: service_healthy
     ports:
       - "5674:5672"
-      - "15674:15672"
+      - "127.0.0.1:15674:15672"
     environment:
       RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:?definir RABBITMQ_ERLANG_COOKIE en infra/mq/.env}
     volumes:

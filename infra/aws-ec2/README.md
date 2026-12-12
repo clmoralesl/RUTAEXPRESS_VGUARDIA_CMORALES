@@ -67,7 +67,7 @@ Este modulo (`infra/aws-ec2`) implementa la infraestructura como codigo (Terrafo
 ## Estructura del Modulo
 
 - `main.tf`: Declaracion de la VPC, subredes, tablas de enrutamiento, reglas de aislamiento de Security Groups y las 3 instancias EC2 (`ec2_apps`, `ec2_mq`, `ec2_kafka`).
-- `variables.tf`: Parametrizacion de region AWS, tipos de instancia (`t3.medium` para apps, kafka y mq), rangos CIDR y claves SSH.
+- `variables.tf`: Parametrizacion de region AWS, tipos de instancia (`t3.large` para apps y kafka, `t3.medium` para mq), rangos CIDR y claves SSH.
 - `outputs.tf`: Exportacion automatica de IPs publicas y privadas, comandos SSH formateados y URLs directas a los paneles.
 - `scripts/bootstrap-mq.sh`: Script de inicializacion para `ec2-mq` que instala Docker, aprovisiona el cluster RabbitMQ 3.13.7 de tres nodos y declara la topologia de 9 Quorum Queues, 3 exchanges y Dead Letter Queues.
 - `scripts/bootstrap-kafka.sh`: Script para `ec2-kafka` que aprovisiona Zookeeper, Kafka y Kafka UI, configurando `KAFKA_ADVERTISED_LISTENERS` con la IP privada para enrutamiento interno.
@@ -97,20 +97,23 @@ Este modulo (`infra/aws-ec2`) implementa la infraestructura como codigo (Terrafo
    powershell -ExecutionPolicy Bypass -File infra/aws-ec2/verificar_despliegue_aws.ps1
    ```
 
-3. **Ejecutar Despliegue con Terraform**:
-   ```bash
+3. **Ejecutar Despliegue o Redespliegue con Terraform**:
+   ```powershell
    cd infra/aws-ec2
    terraform init
-   terraform plan -out=tfplan
+   terraform plan "-replace=aws_instance.ec2_mq" "-replace=aws_instance.ec2_kafka" "-replace=aws_instance.ec2_apps" -out=tfplan
    terraform apply tfplan
    ```
 
-   > Nota (issue #99): `user_data` solo se ejecuta en el primer arranque de la instancia. Modificar `bootstrap-mq.sh` no reconfigura un `ec2_mq` existente. Para aplicar una topologia nueva de RabbitMQ, ver `infra/mq/README.md`, seccion 5.
+   Revisar que el plan no destruya la VPC ni el API Gateway antes de aplicar. El redespliegue con `-replace` reemplaza las tres instancias juntas porque `ec2_apps` recibe las IP privadas de los brokers en su `user_data`. Destruye los datos en los brokers y requiere autorizacion expresa, credenciales vigentes y antivirus que no intercepte TLS desactivado si aplica.
+
+   > Nota (issue #99 y #141): `user_data` solo se ejecuta en el primer arranque de la instancia. Modificar `bootstrap-mq.sh` o `bootstrap-kafka.sh` no reconfigura instancias existentes. Para aplicar una topologia nueva de RabbitMQ sin reemplazar instancias, ver `infra/mq/README.md`, seccion 5. Para el recorrido de las consolas en la presentacion, ver `infra/README.md`.
 
 4. **Comprobar Conectividad Cloud**:
    - Abrir en el navegador: `https://<ec2_apps_public_ip>/salud-proxy`
-   - Monitorear RabbitMQ: `http://<ec2_mq_public_ip>:15672/`
+   - Monitorear RabbitMQ (nodos 1, 2 y 3): `http://<ec2_mq_public_ip>:15672/`, `:15673/` y `:15674/`
    - Monitorear Kafka: `http://<ec2_kafka_public_ip>:8085/`
+   - Procedimiento de demostracion y verificacion de consolas: ver [infra/README.md](../README.md).
 
 5. **Inyectar el Oracle Wallet**:
    ```powershell
