@@ -1,92 +1,233 @@
+x-zookeeper-comun: &zookeeper-comun
+  image: confluentinc/cp-zookeeper:7.6.1
+  restart: unless-stopped
+  networks: [rutaexpress-net]
+
+x-kafka-comun: &kafka-comun
+  image: confluentinc/cp-kafka:7.6.1
+  restart: unless-stopped
+  networks: [rutaexpress-net]
+
 services:
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.6.1
-    container_name: rutaexpress-zookeeper
-    hostname: zookeeper
-    restart: unless-stopped
-    ports:
-      - "2181:2181"
+  zookeeper1:
+    <<: *zookeeper-comun
+    container_name: rutaexpress-zookeeper1
+    hostname: zookeeper1
+    ports: ["2181:2181"]
     environment:
+      ZOOKEEPER_SERVER_ID: 1
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_INIT_LIMIT: 5
+      ZOOKEEPER_SYNC_LIMIT: 2
+      ZOOKEEPER_SERVERS: zookeeper1:2888:3888;zookeeper2:2888:3888;zookeeper3:2888:3888
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
     volumes:
-      - zookeeper_data:/var/lib/zookeeper/data
-      - zookeeper_log:/var/lib/zookeeper/log
-    networks:
-      - rutaexpress-net
+      - zookeeper1_data:/var/lib/zookeeper/data
+      - zookeeper1_log:/var/lib/zookeeper/log
 
-  kafka:
-    image: confluentinc/cp-kafka:7.6.1
-    container_name: rutaexpress-kafka
-    hostname: kafka
-    restart: unless-stopped
-    depends_on:
-      - zookeeper
-    ports:
-      - "9092:9092"
+  zookeeper2:
+    <<: *zookeeper-comun
+    container_name: rutaexpress-zookeeper2
+    hostname: zookeeper2
+    ports: ["2182:2181"]
+    environment:
+      ZOOKEEPER_SERVER_ID: 2
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_INIT_LIMIT: 5
+      ZOOKEEPER_SYNC_LIMIT: 2
+      ZOOKEEPER_SERVERS: zookeeper1:2888:3888;zookeeper2:2888:3888;zookeeper3:2888:3888
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+    volumes:
+      - zookeeper2_data:/var/lib/zookeeper/data
+      - zookeeper2_log:/var/lib/zookeeper/log
+
+  zookeeper3:
+    <<: *zookeeper-comun
+    container_name: rutaexpress-zookeeper3
+    hostname: zookeeper3
+    ports: ["2183:2181"]
+    environment:
+      ZOOKEEPER_SERVER_ID: 3
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_INIT_LIMIT: 5
+      ZOOKEEPER_SYNC_LIMIT: 2
+      ZOOKEEPER_SERVERS: zookeeper1:2888:3888;zookeeper2:2888:3888;zookeeper3:2888:3888
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+    volumes:
+      - zookeeper3_data:/var/lib/zookeeper/data
+      - zookeeper3_log:/var/lib/zookeeper/log
+
+  kafka1:
+    <<: *kafka-comun
+    container_name: rutaexpress-kafka1
+    hostname: kafka1
+    depends_on: [zookeeper1, zookeeper2, zookeeper3]
+    ports: ["9092:9092"]
     environment:
       KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper1:2181,zookeeper2:2181,zookeeper3:2181
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_INTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka1:29092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE: "false"
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
     volumes:
-      - kafka_data:/var/lib/kafka/data
-    networks:
-      - rutaexpress-net
+      - kafka1_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:29092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  kafka2:
+    <<: *kafka-comun
+    container_name: rutaexpress-kafka2
+    hostname: kafka2
+    depends_on: [zookeeper1, zookeeper2, zookeeper3]
+    ports: ["9093:9093"]
+    environment:
+      KAFKA_BROKER_ID: 2
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper1:2181,zookeeper2:2181,zookeeper3:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9093,PLAINTEXT_INTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9093,PLAINTEXT_INTERNAL://kafka2:29092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE: "false"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - kafka2_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:29092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  kafka3:
+    <<: *kafka-comun
+    container_name: rutaexpress-kafka3
+    hostname: kafka3
+    depends_on: [zookeeper1, zookeeper2, zookeeper3]
+    ports: ["9094:9094"]
+    environment:
+      KAFKA_BROKER_ID: 3
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper1:2181,zookeeper2:2181,zookeeper3:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9094,PLAINTEXT_INTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9094,PLAINTEXT_INTERNAL://kafka3:29092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE: "false"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - kafka3_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:29092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
 
   kafka-ui:
-    image: provectuslabs/kafka-ui:latest
+    image: provectuslabs/kafka-ui:v0.7.2
     container_name: rutaexpress-kafka-ui
     hostname: kafka-ui
     restart: unless-stopped
     depends_on:
-      - kafka
-    ports:
-      - "8085:8080"
+      kafka1:
+        condition: service_healthy
+      kafka2:
+        condition: service_healthy
+      kafka3:
+        condition: service_healthy
+    ports: ["8085:8080"]
     environment:
       DYNAMIC_CONFIG_ENABLED: "true"
       KAFKA_CLUSTERS_0_NAME: rutaexpress-cluster
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
-      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
-    networks:
-      - rutaexpress-net
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:29092,kafka2:29092,kafka3:29092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper1:2181,zookeeper2:2181,zookeeper3:2181
+    networks: [rutaexpress-net]
 
   kafka-init:
     image: confluentinc/cp-kafka:7.6.1
     container_name: rutaexpress-kafka-init
     depends_on:
-      - kafka
+      kafka1:
+        condition: service_healthy
+      kafka2:
+        condition: service_healthy
+      kafka3:
+        condition: service_healthy
     entrypoint: ["/bin/sh"]
     command:
       - -c
       - |
-        echo '[INFO] Esperando que Kafka este disponible en kafka:29092...'
-        until kafka-topics --bootstrap-server kafka:29092 --list > /dev/null 2>&1; do
-          sleep 2
+        BOOTSTRAP="kafka1:29092,kafka2:29092,kafka3:29092"
+        echo "[INFO] Esperando que los 3 brokers esten disponibles en $$BOOTSTRAP..."
+        while true; do
+          BROKERS=$$(kafka-broker-api-versions --bootstrap-server "$$BOOTSTRAP" 2>/dev/null | grep -c '(id:' || true)
+          if [ "$$BROKERS" -ge 3 ]; then
+            break
+          fi
+          echo "[INFO] Brokers registrados: $$BROKERS/3. Reintentando en 3 segundos..."
+          sleep 3
         done
-        echo '[OK] Kafka listo. Creando topicos requeridos por RutaExpress...'
-        kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic shipments.events --partitions 3 --replication-factor 1 --config retention.ms=604800000
-        kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic audit.timeline --partitions 3 --replication-factor 1 --config cleanup.policy=compact,delete --config retention.ms=2592000000
-        kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic shipments.events.DLT --partitions 3 --replication-factor 1 --config retention.ms=1209600000
-        kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic audit.timeline.DLT --partitions 3 --replication-factor 1 --config retention.ms=1209600000
-        echo '[OK] Topicos aprovisionados exitosamente:'
-        kafka-topics --bootstrap-server kafka:29092 --list
-    networks:
-      - rutaexpress-net
+        echo "[OK] Cluster con 3 brokers listo. Creando topicos requeridos por RutaExpress..."
+        kafka-topics --bootstrap-server "$$BOOTSTRAP" --create --if-not-exists --topic shipments.events --partitions 3 --replication-factor 3 --config min.insync.replicas=2 --config retention.ms=604800000
+        kafka-topics --bootstrap-server "$$BOOTSTRAP" --create --if-not-exists --topic audit.timeline --partitions 3 --replication-factor 3 --config min.insync.replicas=2 --config cleanup.policy=compact,delete --config retention.ms=2592000000
+        kafka-topics --bootstrap-server "$$BOOTSTRAP" --create --if-not-exists --topic shipments.events.DLT --partitions 3 --replication-factor 3 --config min.insync.replicas=2 --config retention.ms=1209600000
+        kafka-topics --bootstrap-server "$$BOOTSTRAP" --create --if-not-exists --topic audit.timeline.DLT --partitions 3 --replication-factor 3 --config min.insync.replicas=2 --config retention.ms=1209600000
+        echo "[OK] Topicos aprovisionados exitosamente:"
+        kafka-topics --bootstrap-server "$$BOOTSTRAP" --list
+    networks: [rutaexpress-net]
 
 volumes:
-  zookeeper_data:
-    name: rutaexpress_zookeeper_data
-  zookeeper_log:
-    name: rutaexpress_zookeeper_log
-  kafka_data:
-    name: rutaexpress_kafka_data
+  zookeeper1_data:
+    name: rutaexpress_zookeeper1_data
+  zookeeper1_log:
+    name: rutaexpress_zookeeper1_log
+  zookeeper2_data:
+    name: rutaexpress_zookeeper2_data
+  zookeeper2_log:
+    name: rutaexpress_zookeeper2_log
+  zookeeper3_data:
+    name: rutaexpress_zookeeper3_data
+  zookeeper3_log:
+    name: rutaexpress_zookeeper3_log
+  kafka1_data:
+    name: rutaexpress_kafka1_data
+  kafka2_data:
+    name: rutaexpress_kafka2_data
+  kafka3_data:
+    name: rutaexpress_kafka3_data
 
 networks:
   rutaexpress-net:
