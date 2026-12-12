@@ -67,6 +67,7 @@ ms-rutaexpress-notificaciones/
 ms-rutaexpress-auditoria/
 ms-rutaexpress-reportes/
 ms-rutaexpress-mensajeria/
+ms-rutaexpress-mensajeria-kafka/
 rutaexpress-frontend/
 infra/oracle/wallet/
 terraform.tfvars
