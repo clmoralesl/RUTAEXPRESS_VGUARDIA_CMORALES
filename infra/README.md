@@ -24,7 +24,7 @@ Procedimiento operativo para demostrar Kafka UI y RabbitMQ Management en entorno
    powershell -ExecutionPolicy Bypass -File infra/verificar_consolas.ps1 -KafkaUiUrl "http://<ec2_kafka_public_ip>:8085" -RabbitUrl "http://<ec2_mq_public_ip>:15672"
    Remove-Item Env:RUTAEXPRESS_RABBIT_CLAVE
    ```
-   Codigo `0` (`VERDE`) confirma 3 brokers Kafka, 4 topicos con 3 particiones y 3 replicas al dia, 3 nodos RabbitMQ activos, 11 colas quorum con 3 miembros y 3 exchanges. Kafka UI puede tardar en reflejar la caida de un broker en su contador de brokers; ante cualquier discrepancia, manda el resultado de `infra/verificar_consolas.ps1`.
+   Codigo `0` (`VERDE`) confirma 3 brokers Kafka, 4 topicos con 3 particiones y 3 replicas al dia, 3 nodos RabbitMQ activos, 12 colas quorum con 3 miembros y 3 exchanges. Kafka UI puede tardar en reflejar la caida de un broker en su contador de brokers; ante cualquier discrepancia, manda el resultado de `infra/verificar_consolas.ps1`.
 
 ---
 
@@ -76,11 +76,12 @@ En AWS, los comandos `docker stop` y `docker start` se ejecutan por SSH en `ec2-
 ## 5. Recorrido en RabbitMQ Management
 
 1. **Overview:** confirmar que los 3 nodos (`rabbit@rabbitmq1`, `rabbit@rabbitmq2`, `rabbit@rabbitmq3`) figuran en ejecucion.
-2. **Queues and Streams:** verificar las 11 colas de tipo `quorum` con 3 miembros cada una:
+2. **Queues and Streams:** verificar las 12 colas de tipo `quorum` con 3 miembros cada una:
    - `q.cmd.email`, `q.cmd.email.retry`, `q.cmd.email.dlq`
    - `q.cmd.warehouse`, `q.cmd.warehouse.retry`, `q.cmd.warehouse.dlq`
    - `q.cmd.label`, `q.cmd.label.retry`, `q.cmd.label.dlq`
    - `q.evt.ticket.generado`, `q.evt.ticket.generado.dlq`
+   - `q.cmd.dead.registro` (cola de registro de mensajes no entregados)
 3. **Exchanges:** verificar que existen `cmd.direct`, `cmd.topic` y `cmd.dead.dlx` con sus enlaces activos.
 
 ---
