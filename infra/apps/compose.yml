@@ -23,6 +23,7 @@ services:
       - RUTAEXPRESS_AUDITORIA_URL=http://ms-rutaexpress-auditoria:8084
       - RUTAEXPRESS_REPORTES_URL=http://ms-rutaexpress-reportes:8086
       - RUTAEXPRESS_MENSAJERIA_URL=http://ms-rutaexpress-mensajeria:8087
+      - RUTAEXPRESS_MENSAJERIA_KAFKA_URL=http://ms-rutaexpress-mensajeria-kafka:8089
     networks:
       - rutaexpress-network
     restart: unless-stopped
@@ -192,6 +193,27 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - SERVER_PORT=8086
+      - KAFKA_BOOTSTRAP_SERVERS=kafka1:29092,kafka2:29092,kafka3:29092
+    networks:
+      - rutaexpress-network
+      - rutaexpress-net
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------------------
+  # Microservicio Administrador de Kafka (Topicos, Brokers y Grupos)
+  # ----------------------------------------------------------------------------
+  ms-rutaexpress-mensajeria-kafka:
+    build:
+      context: ../../ms-rutaexpress-mensajeria-kafka
+      dockerfile: Dockerfile
+    container_name: ms-rutaexpress-mensajeria-kafka
+    ports:
+      - "127.0.0.1:8089:8089"
+    env_file:
+      - ../../.env
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SERVER_PORT=8089
       - KAFKA_BOOTSTRAP_SERVERS=kafka1:29092,kafka2:29092,kafka3:29092
     networks:
       - rutaexpress-network

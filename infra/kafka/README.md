@@ -78,3 +78,19 @@ docker volume rm rutaexpress_zookeeper_data rutaexpress_zookeeper_log rutaexpres
 ```powershell
 docker compose -f infra/kafka/compose.yml down -v
 ```
+
+---
+
+## 5. Administracion via API (`ms-rutaexpress-mensajeria-kafka`)
+
+El microservicio `ms-rutaexpress-mensajeria-kafka` (puerto `8089`, publicado solo en `127.0.0.1`) expone la administracion del cluster via `AdminClient` bajo `/api/mensajeria/kafka/**` (protegido con `X-Servicio-Interno`) y a traves del BFF bajo `/api/bff/mensajeria/kafka/**` (rol `ADMIN`):
+
+- `GET /topicos` y `GET /topicos/{nombre}`: listado y detalle de topicos, particiones, ISR y configuracion permitida.
+- `POST /topicos`: creacion de topicos (valida rango de particiones, replicas disponibles y fija `min.insync.replicas = min(2, replicas)`).
+- `PUT /topicos/{nombre}/configuracion`: modificacion de `retention.ms`, `cleanup.policy`, `min.insync.replicas` y `max.message.bytes`.
+- `POST /topicos/{nombre}/particiones`: aumento del total de particiones (solo incremento, hasta 12).
+- `DELETE /topicos/{nombre}`: eliminacion de topicos de prueba.
+- `GET /brokers`: estado de los brokers, controlador y configuracion relevante.
+- `GET /grupos`: grupos de consumidores y retraso (*lag*) por particion.
+
+Los topicos de negocio (`shipments.events`, `audit.timeline`), los terminados en `.DLT` y los internos que comienzan con `__` estan protegidos: cualquier escritura sobre ellos retorna `409 Conflict`.
