@@ -132,6 +132,10 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
 echo "=== [5/6] Construyendo y levantando la suite de microservicios con Docker Compose ==="
 cd /opt/rutaexpress/RUTAEXPRESS_VGUARDIA_CMORALES
 
+# El compose declara rutaexpress-net como externa (#104). En local la crea el compose
+# de RabbitMQ; en ec2-apps no hay brokers, asi que se crea aqui.
+docker network inspect rutaexpress-net >/dev/null 2>&1 || docker network create rutaexpress-net
+
 # Levantar todos los microservicios, frontend y Nginx HTTPS
 docker compose -f infra/apps/compose.yml up -d --build
 
