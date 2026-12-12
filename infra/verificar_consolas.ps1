@@ -37,7 +37,7 @@ foreach ($nombre in "shipments.events", "audit.timeline", "shipments.events.DLT"
 $activos = @(@($nodos) | Where-Object { $_.running })
 Test-Condicion ($activos.Count -eq 3) "RabbitMQ: 3 nodos en ejecucion (hay $($activos.Count))"
 
-$esperadas = @("q.evt.ticket.generado", "q.evt.ticket.generado.dlq")
+$esperadas = @("q.evt.ticket.generado", "q.evt.ticket.generado.dlq", "q.cmd.dead.registro")
 foreach ($base in "q.cmd.email", "q.cmd.warehouse", "q.cmd.label") { $esperadas += $base, "$base.retry", "$base.dlq" }
 foreach ($nombre in $esperadas) {
     $c = @($colas) | Where-Object { $_.name -eq $nombre }

@@ -278,6 +278,18 @@ cat << 'EOF' > definitions.json
         "x-message-ttl": 604800000,
         "x-queue-type": "quorum"
       }
+    },
+    {
+      "name": "q.cmd.dead.registro",
+      "vhost": "/",
+      "type": "quorum",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-max-length": 50000,
+        "x-message-ttl": 604800000,
+        "x-queue-type": "quorum"
+      }
     }
   ],
   "bindings": [
@@ -413,6 +425,38 @@ cat << 'EOF' > definitions.json
       "source": "cmd.dead.dlx",
       "vhost": "/",
       "destination": "q.evt.ticket.generado.dlq",
+      "destination_type": "queue",
+      "routing_key": "ticket.generado.dead",
+      "arguments": {}
+    },
+    {
+      "source": "cmd.dead.dlx",
+      "vhost": "/",
+      "destination": "q.cmd.dead.registro",
+      "destination_type": "queue",
+      "routing_key": "email.dead",
+      "arguments": {}
+    },
+    {
+      "source": "cmd.dead.dlx",
+      "vhost": "/",
+      "destination": "q.cmd.dead.registro",
+      "destination_type": "queue",
+      "routing_key": "warehouse.dead",
+      "arguments": {}
+    },
+    {
+      "source": "cmd.dead.dlx",
+      "vhost": "/",
+      "destination": "q.cmd.dead.registro",
+      "destination_type": "queue",
+      "routing_key": "label.dead",
+      "arguments": {}
+    },
+    {
+      "source": "cmd.dead.dlx",
+      "vhost": "/",
+      "destination": "q.cmd.dead.registro",
       "destination_type": "queue",
       "routing_key": "ticket.generado.dead",
       "arguments": {}

@@ -188,7 +188,7 @@ Procedimiento para evidenciar alta disponibilidad y tolerancia a caidas ante com
 
 2. **Inspeccion de Quorum Queues en el panel web:**
    Abrir en el navegador `http://localhost:15672` (o IP publica de `ec2-mq`).
-   Ir a la pestana **Queues**: comprobar que las 11 colas muestran tipo `quorum`, un lider asignado y 3 miembros (`+2 replicas`).
+   Ir a la pestana **Queues**: comprobar que las 12 colas muestran tipo `quorum`, un lider asignado y 3 miembros (`+2 replicas`).
 
 3. **Exchanges del sistema:**
    En la pestana **Exchanges**, mostrar que `cmd.direct`, `cmd.topic` y `cmd.dead.dlx` continuan activos con sus enlaces.
@@ -203,7 +203,7 @@ Procedimiento para evidenciar alta disponibilidad y tolerancia a caidas ante com
    Abrir el panel del segundo nodo en `http://localhost:15673`.
    Comprobar que:
    - El cluster sigue operativo con mayoria de 2 nodos.
-   - Las 11 colas siguen disponibles.
+   - Las 12 colas siguen disponibles.
    - Se reeligio automaticamente un nuevo lider (`rabbit@rabbitmq2` o `rabbit@rabbitmq3`).
    - Los mensajes encolados se conservaron intactos.
 
@@ -217,3 +217,7 @@ Procedimiento para evidenciar alta disponibilidad y tolerancia a caidas ante com
    docker start rutaexpress-rabbitmq1
    ```
    Ejecutar nuevamente `rabbitmqctl cluster_status` y comprobar que `rabbit@rabbitmq1` se reintegro de inmediato al cluster con los 3 nodos sincronizados.
+
+### Cola de registro de mensajes no entregados (`q.cmd.dead.registro`)
+
+La cola `q.cmd.dead.registro` recibe una copia de cada mensaje derivado por el broker hacia `cmd.dead.dlx` con las cuatro claves `*.dead` (`email.dead`, `warehouse.dead`, `label.dead` y `ticket.generado.dead`). Un consumidor en `ms-rutaexpress-notificaciones` la lee para registrar metadatos saneados en el log y actualizar las estadisticas, sin vaciar las DLQ originales (que conservan el mensaje visible en la consola). No tiene `x-dead-letter-exchange` para evitar ciclos si un mensaje vence por TTL, y no enlaza claves de publicacion manual.
