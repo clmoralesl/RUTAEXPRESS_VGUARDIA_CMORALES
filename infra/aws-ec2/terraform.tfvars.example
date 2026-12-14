@@ -15,6 +15,7 @@ allowed_admin_cidr = "203.0.113.10/32"
 oracle_envios_password    = "CAMBIAR_contrasena_envios_1"
 oracle_catalogo_password  = "CAMBIAR_contrasena_catalogo_1"
 oracle_auditoria_password = "CAMBIAR_contrasena_auditoria_1"
+oracle_reportes_password  = "CAMBIAR_contrasena_reportes_1"
 
 # Tenant de Microsoft Entra ID que emite los tokens (obligatorio, issue #101).
 # Se obtiene en Entra ID > Informacion general > Id. de inquilino.

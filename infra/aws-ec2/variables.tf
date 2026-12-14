@@ -115,6 +115,17 @@ variable "oracle_auditoria_password" {
   }
 }
 
+variable "oracle_reportes_password" {
+  description = "Contrasena de USER_REPORTES en Oracle ATP"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_.#-]{12,30}$", var.oracle_reportes_password))
+    error_message = "oracle_reportes_password debe tener entre 12 y 30 caracteres y usar solo letras, digitos, guion bajo, guion, punto o numeral."
+  }
+}
+
 # ==============================================================================
 # JWT Authorizer del API Gateway con Microsoft Entra ID (Issue #101)
 # El emisor y la audiencia deben coincidir con los que valida el BFF (issue #95).

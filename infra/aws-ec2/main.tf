@@ -376,6 +376,7 @@ resource "aws_instance" "ec2_apps" {
     ORACLE_ENVIOS_PASSWORD    = var.oracle_envios_password
     ORACLE_CATALOGO_PASSWORD  = var.oracle_catalogo_password
     ORACLE_AUDITORIA_PASSWORD = var.oracle_auditoria_password
+    ORACLE_REPORTES_PASSWORD  = var.oracle_reportes_password
     CORREO_SMTP_USUARIO       = var.correo_smtp_usuario
     CORREO_SMTP_PARAMETRO_SSM = var.correo_smtp_parametro_ssm
     AWS_REGION                = var.aws_region
